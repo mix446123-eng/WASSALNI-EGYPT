@@ -6,6 +6,22 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "android": {"package": "com.wassalni.egypt", "versionCode": 1}
+    "android": {
+      "package": "com.wassalni.egypt",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "INTERNET"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "اسمح لوصلني مصر بتحديد موقعك لعرض المطاعم والمحلات القريبة منك."
+        }
+      ]
+    ]
   }
 }

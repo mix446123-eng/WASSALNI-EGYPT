@@ -16,6 +16,15 @@ const categories = [
 
 const money = value => `${Number(value || 0).toFixed(2)} ج.م`;
 
+function BrandMark({ compact = false }) {
+  return (
+    <View style={[s.logoMark, compact && s.logoMarkSmall]}>
+      <Text style={[s.logoArrow, compact && s.logoArrowSmall]}>↗</Text>
+      <View style={[s.logoDot, compact && s.logoDotSmall]} />
+    </View>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -241,7 +250,7 @@ export default function App() {
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
       <ScrollView contentContainerStyle={s.authPage} keyboardShouldPersistTaps="handled">
-        <Text style={s.brand}>وصلني <Text style={s.brand2}>مصر</Text></Text>
+        <View style={s.brandLockup}><BrandMark /><View><Text style={s.brand}>وصلني <Text style={s.brand2}>مصر</Text></Text><Text style={s.brandTag}>اطلبها.. توصلك</Text></View></View>
         <Text style={s.tagline}>طلبك علينا.. ويوصلك لحد عندك</Text>
         <View style={s.authCard}>
           <Text style={s.title}>{authMode === 'login' ? 'أهلاً بعودتك' : 'أنشئ حسابك'}</Text>
@@ -269,7 +278,7 @@ export default function App() {
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
       <View style={s.header}>
-        <View><Text style={s.brandSmall}>وصلني <Text style={s.brand2}>مصر</Text></Text><Text style={s.sub}>أهلاً {session.user.user_metadata?.full_name || session.user.email}</Text></View>
+        <View style={s.headerBrand}><BrandMark compact /><View><Text style={s.brandSmall}>وصلني <Text style={s.brand2}>مصر</Text></Text><Text style={s.sub}>أهلاً {session.user.user_metadata?.full_name || session.user.email}</Text></View></View>
         <Pressable style={s.cartBadge} onPress={() => setScreen('cart')}><Text style={s.cartBadgeText}>🛒 {cart.reduce((n, i) => n + i.quantity, 0)}</Text></Pressable>
       </View>
 
@@ -357,6 +366,15 @@ const s = StyleSheet.create({
   page:{padding:18,paddingBottom:28,flexGrow:1},
   authPage:{padding:22,paddingTop:70,flexGrow:1,justifyContent:'center'},
   header:{backgroundColor:'#fff',paddingHorizontal:18,paddingVertical:14,flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderBottomWidth:1,borderColor:'#edf0f3'},
+  brandLockup:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:13},
+  headerBrand:{flexDirection:'row',alignItems:'center',gap:10},
+  logoMark:{width:58,height:58,borderRadius:19,backgroundColor:'#09283d',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#52e5bb'},
+  logoMarkSmall:{width:42,height:42,borderRadius:14},
+  logoArrow:{fontSize:37,lineHeight:43,fontWeight:'900',color:'#52e5bb',transform:[{rotate:'-8deg'}]},
+  logoArrowSmall:{fontSize:27,lineHeight:32},
+  logoDot:{position:'absolute',width:8,height:8,borderRadius:4,backgroundColor:'#f08a2b',right:11,top:10},
+  logoDotSmall:{width:6,height:6,right:8,top:7},
+  brandTag:{fontSize:10,color:'#748391',textAlign:'right',marginTop:2},
   brand:{fontSize:34,fontWeight:'900',color:'#142b49',textAlign:'center'},
   brandSmall:{fontSize:24,fontWeight:'900',color:'#142b49'},
   brand2:{color:'#ef8a24'},

@@ -102,6 +102,7 @@ export default function App() {
       .from('stores')
       .select('id,name,description,category,city,address_text,image_url,verified')
       .eq('is_active', true)
+      .eq('verified', true)
       .order('verified', { ascending: false })
       .order('name');
     if (error) Alert.alert('تعذر تحميل المتاجر', error.message);
@@ -282,7 +283,7 @@ export default function App() {
         {visibleStores.length === 0 && <View style={s.empty}><Text style={s.emptyTitle}>لسه مفيش متاجر مضافة</Text><Text style={s.muted}>المتاجر الحقيقية هتظهر هنا بعد تسجيل التجار وإضافة منتجاتهم.</Text></View>}
         {visibleStores.map(store => <Pressable key={store.id} style={s.storeCard} onPress={() => loadProducts(store)}>
           <View style={s.storeIcon}><Text style={{fontSize:28}}>🏬</Text></View>
-          <View style={{flex:1}}><Text style={s.storeName}>{store.name}</Text><Text style={s.storeMeta}>{store.category} · {store.city}</Text><Text style={s.storeMeta}>{store.verified ? 'متجر موثّق' : 'بانتظار التوثيق'}</Text></View>
+          <View style={{flex:1}}><Text style={s.storeName}>{store.name}</Text><Text style={s.storeMeta}>{store.category} · {store.city}</Text><Text style={s.storeMeta}>{store.verified ? 'متجر موثّق' : ''}</Text></View>
           <Text style={s.arrow}>‹</Text>
         </Pressable>)}
       </ScrollView>}

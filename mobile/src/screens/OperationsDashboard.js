@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
+import * as Location from 'expo-location';
 
 const money = value => `${Number(value || 0).toFixed(2)} ج.م`;
 const statusNames = {
@@ -59,6 +60,33 @@ export default function OperationsDashboard({ role, userId }) {
   }, [role, userId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (role !== 'courier') return;
+    const activeOrder = orders.find(o => ['picked_up', 'on_the_way'].includes(o.status));
+    if (!activeOrder) return;
+    let watcher;
+    let cancelled = false;
+    (async () => {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted || cancelled) return;
+      watcher = await Location.watchPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: 15000,
+        distanceInterval: 25
+      }, async ({ coords }) => {
+        const { error } = await supabase.from('courier_locations').insert({
+          courier_id: userId,
+          order_id: activeOrder.id,
+          latitude: coords.latitude,
+          longitude: coords.longitude
+        });
+        if (error) console.warn('تعذر إرسال موقع المندوب', error.message);
+      });
+    })();
+    return () => { cancelled = true; if (watcher) watcher.remove(); };
+  }, [role, userId, orders]);
+
 
   async function createStore() {
     if (!storeName.trim() || !city.trim()) return Alert.alert('بيانات ناقصة', 'اكتب اسم المتجر والمدينة.');
@@ -132,7 +160,7 @@ export default function OperationsDashboard({ role, userId }) {
     </>}
 
     {role === 'courier' && <>
-      <View style={st.card}><Text style={st.section}>التوصيلات المسندة إليك</Text><Text style={st.meta}>حدّث حالة الطلب بعد كل خطوة في التوصيل.</Text></View>
+      <View style={st.card}><Text style={st.section}>التوصيلات المسندة إليك</Text><Text style={st.meta}>حدّث حالة الطلب بعد كل خطوة. عند استلام الطلب يبدأ إرسال موقعك أثناء فتح التطبيق.</Text></View>
       {orders.map(o => <View style={st.card} key={o.id}>
         <Text style={st.item}>طلب #{o.order_number} · {money(o.total)}</Text><Text style={st.meta}>{o.stores?.name || 'المتجر'} · {o.delivery_address}</Text><Text style={st.meta}>الحالة: {statusNames[o.status] || o.status}</Text>
         {nextCourier[o.status] && <Pressable style={st.primary} onPress={() => updateStatus(o, nextCourier[o.status])}><Text style={st.primaryText}>تأكيد: {statusNames[nextCourier[o.status]]}</Text></Pressable>}

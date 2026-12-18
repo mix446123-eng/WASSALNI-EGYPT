@@ -171,17 +171,42 @@ export default function App() {
       return;
     }
     setAuthBusy(true);
-    const result = authMode === 'signup'
-      ? await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
-          password,
-          options: { data: { full_name: fullName.trim() }, emailRedirectTo: 'wassalni://auth/callback' }
-        })
-      : await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    let result;
+    try {
+      result = authMode === 'signup'
+        ? await supabase.auth.signUp({
+            email: email.trim().toLowerCase(),
+            password,
+            options: { data: { full_name: fullName.trim() }, emailRedirectTo: 'wassalni://auth/callback' }
+          })
+        : await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    } catch (e) {
+      setAuthBusy(false);
+      Alert.alert('مشكلة في الاتصال', 'تعذر الاتصال بخدمة الحسابات. تأكد من الإنترنت وحاول لاحقًا.');
+      return;
+    }
     setAuthBusy(false);
-    if (result.error) Alert.alert('تعذر تسجيل الدخول', result.error.message);
-    else if (authMode === 'signup' && !result.data.session) {
-      Alert.alert('راجع بريدك الإلكتروني', 'تم إنشاء الحساب. افتح رسالة التأكيد ثم ارجع وسجّل الدخول.');
+    if (result.error) {
+      const code = result.error.code || '';
+      const message = result.error.message || '';
+      if (code === 'over_email_send_rate_limit' || /email rate limit/i.test(message)) {
+        Alert.alert('انتظر قليلًا قبل إعادة المحاولة', 'خدمة البريد أوقفت إرسال رسائل التأكيد مؤقتًا بسبب تكرار الطلبات. لا تضغط إنشاء حساب مرات متتالية؛ انتظر ساعة تقريبًا ثم حاول مرة واحدة.');
+      } else if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
+        Alert.alert('بيانات الدخول غير صحيحة', authMode === 'login'
+          ? 'البريد الإلكتروني أو كلمة المرور غير مطابقين. لو دي أول مرة، ارجع إلى «إنشاء حساب جديد» واستخدم نفس البريد وكلمة المرور اللذين سجلت بهما.'
+          : 'هذا البريد قد يكون مسجلًا بالفعل. انتقل إلى تسجيل الدخول واستخدم كلمة المرور التي أنشأت بها الحساب.');
+      } else if (code === 'email_not_confirmed') {
+        Alert.alert('أكد بريدك الإلكتروني أولًا', 'افتح رسالة التأكيد في بريدك، واضغط رابط التأكيد، ثم ارجع وسجّل الدخول.');
+      } else {
+        Alert.alert('تعذر إكمال العملية', message || 'حاول مرة أخرى لاحقًا.');
+      }
+      return;
+    }
+    if (authMode === 'signup' && result.data.user && result.data.user.identities?.length === 0) {
+      Alert.alert('الحساب موجود بالفعل', 'هذا البريد مسجل من قبل. انتقل إلى تسجيل الدخول بدل إنشاء حساب جديد.');
+      setAuthMode('login');
+    } else if (authMode === 'signup' && !result.data.session) {
+      Alert.alert('راجع بريدك الإلكتروني', 'تم إرسال طلب إنشاء الحساب. افتح رسالة التأكيد مرة واحدة فقط، ثم ارجع إلى التطبيق وسجّل الدخول.');
       setAuthMode('login');
     }
   }

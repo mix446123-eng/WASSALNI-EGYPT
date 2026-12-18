@@ -102,7 +102,7 @@ export default function App() {
     setBusy(true);
     const { data, error } = await supabase
       .from('orders')
-      .select('id,order_number,status,total,created_at,delivery_address,stores(name),order_items(product_name,quantity,line_total)')
+      .select('id,order_number,status,total,created_at,delivery_address,stores(name),order_items(product_name,quantity,line_total),courier_locations(latitude,longitude,recorded_at)')
       .eq('customer_id', session.user.id)
       .order('created_at', { ascending: false })
       .limit(30);
@@ -111,6 +111,16 @@ export default function App() {
     setBusy(false);
     setScreen('orders');
   }
+
+  useEffect(() => {
+    if (!session || screen !== 'orders') return;
+    const channel = supabase.channel('customer-courier-location')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'courier_locations' }, payload => {
+        setOrders(current => current.map(order => order.id === payload.new.order_id
+          ? { ...order, courier_locations: [payload.new] } : order));
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [session, screen]);
 
   async function submitAuth() {
     if (!email.trim() || password.length < 6) {
@@ -288,6 +298,7 @@ export default function App() {
           <Text style={s.storeMeta}>{order.stores?.name || 'المتجر'} · {new Date(order.created_at).toLocaleString('ar-EG')}</Text>
           <Text style={s.price}>{money(order.total)}</Text>
           <Text style={s.status}>الحالة: {order.status}</Text>
+          {!!order.courier_locations?.length && <Text style={s.storeMeta}>آخر موقع للمندوب: {Number(order.courier_locations[0].latitude).toFixed(5)}, {Number(order.courier_locations[0].longitude).toFixed(5)}</Text>}
           {(order.order_items || []).map((line, index) => <Text key={index} style={s.storeMeta}>{line.product_name} × {line.quantity}</Text>)}
         </View>)}
         <Pressable style={s.secondary} onPress={loadOrders}><Text style={s.secondaryText}>تحديث الطلبات</Text></Pressable>

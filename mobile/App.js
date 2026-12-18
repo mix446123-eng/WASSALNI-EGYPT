@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   SafeAreaView, View, Text, ScrollView, Pressable, StyleSheet, StatusBar,
-  ActivityIndicator, Alert, TextInput, RefreshControl
+  ActivityIndicator, Alert, TextInput, RefreshControl, Linking
 } from 'react-native';
 import { supabase } from './src/lib/supabase';
 import OperationsDashboard from './src/screens/OperationsDashboard';
@@ -39,12 +39,39 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
+    const handleAuthLink = async (url) => {
+      if (!url || !url.startsWith('wassalni://auth/callback')) return;
+      try {
+        const queryString = url.includes('?') ? url.split('?')[1].split('#')[0] : '';
+        const params = new URLSearchParams(queryString);
+        const tokenHash = params.get('token_hash');
+        const type = params.get('type') || 'signup';
+        if (tokenHash) {
+          const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+          if (error) Alert.alert('تعذر تأكيد البريد', error.message);
+          else Alert.alert('تم تأكيد بريدك الإلكتروني', 'تقدر تسجل الدخول دلوقتي.');
+          return;
+        }
+        const fragment = url.includes('#') ? url.split('#')[1] : '';
+        const tokens = new URLSearchParams(fragment);
+        const accessToken = tokens.get('access_token');
+        const refreshToken = tokens.get('refresh_token');
+        if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (error) Alert.alert('تعذر إكمال تسجيل الدخول', error.message);
+        }
+      } catch (e) {
+        Alert.alert('تعذر تأكيد البريد', 'افتح رابط التأكيد مرة أخرى بعد تثبيت آخر تحديث للتطبيق.');
+      }
+    };
     supabase.auth.getSession().then(({ data }) => {
       if (mounted) {
         setSession(data.session);
         setAuthReady(true);
       }
     });
+    Linking.getInitialURL().then(handleAuthLink);
+    const linkListener = Linking.addEventListener('url', ({ url }) => handleAuthLink(url));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       if (!nextSession) {
@@ -54,6 +81,7 @@ export default function App() {
     });
     return () => {
       mounted = false;
+      linkListener.remove();
       listener.subscription.unsubscribe();
     };
   }, []);
@@ -136,7 +164,7 @@ export default function App() {
       ? await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { full_name: fullName.trim() } }
+          options: { data: { full_name: fullName.trim() }, emailRedirectTo: 'wassalni://auth/callback' }
         })
       : await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     setAuthBusy(false);

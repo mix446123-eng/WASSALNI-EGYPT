@@ -62,6 +62,10 @@ begin
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'السلة فارغة';
   end if;
+  if (select count(*) from jsonb_array_elements(p_items)) <>
+     (select count(distinct value->>'product_id') from jsonb_array_elements(p_items)) then
+    raise exception 'لا تكرر المنتج في أكثر من سطر بالسلة';
+  end if;
   if not exists (select 1 from public.stores where id = p_store_id and is_active = true) then
     raise exception 'المتجر غير متاح';
   end if;

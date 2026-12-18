@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Alert, TextInput, RefreshControl
 } from 'react-native';
 import { supabase } from './src/lib/supabase';
+import OperationsDashboard from './src/screens/OperationsDashboard';
 
 const categories = [
   { label: 'الكل', value: 'all', icon: '✨' },
@@ -24,6 +25,7 @@ export default function App() {
   const [fullName, setFullName] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [screen, setScreen] = useState('home');
+  const [profileRole, setProfileRole] = useState('customer');
   const [stores, setStores] = useState([]);
   const [products, setProducts] = useState([]);
   const [selectedStore, setSelectedStore] = useState(null);
@@ -57,7 +59,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (session) loadStores();
+    if (!session) { setProfileRole('customer'); return; }
+    let active = true;
+    supabase.from('profiles').select('role').eq('id', session.user.id).single().then(({ data, error }) => {
+      if (active && !error && data?.role) setProfileRole(data.role);
+    });
+    loadStores();
+    return () => { active = false; };
   }, [session]);
 
   async function loadStores() {
@@ -285,6 +293,8 @@ export default function App() {
         <Pressable style={s.secondary} onPress={loadOrders}><Text style={s.secondaryText}>تحديث الطلبات</Text></Pressable>
       </ScrollView>}
 
+      {screen === 'operations' && profileRole !== 'customer' && <OperationsDashboard role={profileRole} userId={session.user.id} />}
+
       {screen === 'account' && <View style={s.page}>
         <Text style={s.heading}>حسابي</Text>
         <View style={s.authCard}><Text style={s.storeName}>{session.user.user_metadata?.full_name || 'عميل وصلني'}</Text><Text style={s.muted}>{session.user.email}</Text><Text style={s.storeMeta}>معرّف الحساب: {session.user.id.slice(0, 8)}…</Text></View>
@@ -296,6 +306,7 @@ export default function App() {
         <Pressable onPress={() => setScreen('orders')}><Text style={screen === 'orders' ? s.navActive : s.navItem}>▤\nطلباتي</Text></Pressable>
         <Pressable onPress={() => setScreen('cart')}><Text style={screen === 'cart' ? s.navActive : s.navItem}>🛒\nالسلة</Text></Pressable>
         <Pressable onPress={() => setScreen('account')}><Text style={screen === 'account' ? s.navActive : s.navItem}>♙\nحسابي</Text></Pressable>
+        {profileRole !== 'customer' && <Pressable onPress={() => setScreen('operations')}><Text style={screen === 'operations' ? s.navActive : s.navItem}>⚙\nالإدارة</Text></Pressable>}
       </View>
     </SafeAreaView>
   );

@@ -22,6 +22,7 @@
           "locationWhenInUsePermission": "اسمح لوصلني مصر بتحديد موقعك لعرض المطاعم والمحلات القريبة منك."
         }
       ]
-    ]
+    ],
+    "scheme": "wassalni"
   }
 }

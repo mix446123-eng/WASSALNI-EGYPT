@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { supabase } from './src/lib/supabase';
 import OperationsDashboard from './src/screens/OperationsDashboard';
+import PlacesMap from './src/components/PlacesMap';
 
 const categories = [
   { label: 'الكل', value: 'all', icon: '✨' },
@@ -336,7 +337,7 @@ export default function App() {
           <Text style={s.storeMeta}>{order.stores?.name || 'المتجر'} · {new Date(order.created_at).toLocaleString('ar-EG')}</Text>
           <Text style={s.price}>{money(order.total)}</Text>
           <Text style={s.status}>الحالة: {order.status}</Text>
-          {!!order.courier_locations?.length && <Text style={s.storeMeta}>آخر موقع للمندوب: {Number(order.courier_locations[0].latitude).toFixed(5)}, {Number(order.courier_locations[0].longitude).toFixed(5)}</Text>}
+          {!!order.courier_locations?.length && <><Text style={s.storeMeta}>آخر موقع للمندوب على الخريطة</Text><View style={s.trackingMap}><PlacesMap latitude={Number(order.courier_locations[0].latitude)} longitude={Number(order.courier_locations[0].longitude)} markerLabel="موقع المندوب" /></View></>}
           {(order.order_items || []).map((line, index) => <Text key={index} style={s.storeMeta}>{line.product_name} × {line.quantity}</Text>)}
         </View>)}
         <Pressable style={s.secondary} onPress={loadOrders}><Text style={s.secondaryText}>تحديث الطلبات</Text></Pressable>
@@ -423,6 +424,7 @@ const s = StyleSheet.create({
   notice:{padding:12,backgroundColor:'#fff5e8',borderRadius:12,marginTop:12},
   noticeText:{fontSize:11,color:'#8a5b24',textAlign:'center',lineHeight:18},
   orderCard:{backgroundColor:'#fff',padding:15,borderRadius:15,marginBottom:11},
+  trackingMap:{height:190,marginTop:10,borderRadius:13,overflow:'hidden'},
   status:{color:'#32845b',fontWeight:'bold',textAlign:'right',marginTop:8},
   secondary:{backgroundColor:'#183957',padding:14,borderRadius:12,alignItems:'center',marginTop:15},
   secondaryText:{color:'#fff',fontWeight:'bold'},

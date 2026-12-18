@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "وصلني مصر",
+    "slug": "wassalni-egypt",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {"package": "com.wassalni.egypt", "versionCode": 1}
+  }
+}
